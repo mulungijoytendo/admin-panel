@@ -407,7 +407,7 @@ const Reports = () => {
                   </div>
                 )}
 
-                {/* Vendor Filter - For all report types except none */}
+                {/* Vendor Filter - For all report types */}
                 {(reportType === "sales" || reportType === "products" || reportType === "financial" || reportType === "inventory") && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
