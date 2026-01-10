@@ -39,11 +39,11 @@ import { OrdersContext } from "../context/orderscontext";
 
 // Import API functions for dashboard data fetching
 import {
-  getTransactions, // API to fetch all payment transactions for recent activity
-  getAdminPayouts, // API to fetch pending payouts for admin dashboard
-  getLoansList, // API to fetch loan applications list
-  getVendorsList, // API to fetch vendors list for total count
-  getCustomersList, // API to fetch customers list for total count
+  getTransactions,
+  getAdminPayouts,
+  getLoansList,
+  getVendorsList,
+  getCustomersList,
 } from "../api.js";
 
 const AdminDashboard = () => {
@@ -77,7 +77,10 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (orders.length > 0) {
       setTotalOrders(orders.length);
-      const totalSales = orders.reduce((sum, order) => sum + (Number(order.total_price) || 0), 0);
+      const totalSales = orders.reduce(
+        (sum, order) => sum + (Number(order.total_price) || 0),
+        0
+      );
       setTotalSalesAmount(totalSales);
     }
   }, [orders]);
@@ -125,7 +128,7 @@ const AdminDashboard = () => {
       // Set loading to false to render dashboard immediately with fallback data
       setLoading(false);
 
-      // Fetch data in parallel with error handling using imported API functions
+      // Fetch data in parallel with error handling
       try {
         const results = await Promise.allSettled([
           getTransactions(),
@@ -136,50 +139,75 @@ const AdminDashboard = () => {
         ]);
 
         // Handle transactions
-        if (results[0].status === 'fulfilled') {
+        if (results[0].status === "fulfilled") {
           const transactionsData = results[0].value;
-          const transactions = Array.isArray(transactionsData) ? transactionsData : (transactionsData?.results || []);
-          setTransactions(transactions);
+          const transactionsArray = Array.isArray(transactionsData)
+            ? transactionsData
+            : transactionsData?.results || [];
+          setTransactions(transactionsArray);
         } else {
-          console.warn("Failed to fetch transactions:", results[0].reason.message);
+          console.warn(
+            "Failed to fetch transactions:",
+            results[0].reason?.message || "Unknown error"
+          );
           setTransactions([]);
         }
 
         // Handle payouts
-        if (results[1].status === 'fulfilled') {
+        if (results[1].status === "fulfilled") {
           const payoutsData = results[1].value;
-          const payouts = Array.isArray(payoutsData) ? payoutsData : (payoutsData?.results || []);
-          setPendingPayouts(payouts);
+          const payoutsArray = Array.isArray(payoutsData)
+            ? payoutsData
+            : payoutsData?.results || [];
+          setPendingPayouts(payoutsArray);
         } else {
-          console.warn("Failed to fetch payouts:", results[1].reason.message);
+          console.warn(
+            "Failed to fetch payouts:",
+            results[1].reason?.message || "Unknown error"
+          );
           setPendingPayouts([]);
         }
 
         // Handle loans
-        if (results[2].status === 'fulfilled') {
+        if (results[2].status === "fulfilled") {
           const loansData = results[2].value;
-          const loans = Array.isArray(loansData) ? loansData : (loansData?.results || []);
-          setLoans(loans);
+          const loansArray = Array.isArray(loansData)
+            ? loansData
+            : loansData?.results || [];
+          setLoans(loansArray);
         } else {
-          console.warn("Failed to fetch loans:", results[2].reason.message);
+          console.warn(
+            "Failed to fetch loans:",
+            results[2].reason?.message || "Unknown error"
+          );
           setLoans([]);
         }
 
         // Handle vendors
-        if (results[3].status === 'fulfilled') {
+        if (results[3].status === "fulfilled") {
           const vendorsData = results[3].value;
-          setTotalVendors(vendorsData.count || vendorsData.results?.length || 0);
+          setTotalVendors(
+            vendorsData.count || vendorsData.results?.length || 0
+          );
         } else {
-          console.warn("Failed to fetch vendors:", results[3].reason.message);
+          console.warn(
+            "Failed to fetch vendors:",
+            results[3].reason?.message || "Unknown error"
+          );
           setTotalVendors(0);
         }
 
         // Handle customers
-        if (results[4].status === 'fulfilled') {
+        if (results[4].status === "fulfilled") {
           const customersData = results[4].value;
-          setTotalCustomers(customersData.count || customersData.results?.length || 0);
+          setTotalCustomers(
+            customersData.count || customersData.results?.length || 0
+          );
         } else {
-          console.warn("Failed to fetch customers:", results[4].reason.message);
+          console.warn(
+            "Failed to fetch customers:",
+            results[4].reason?.message || "Unknown error"
+          );
           setTotalCustomers(0);
         }
       } catch (err) {
@@ -233,61 +261,82 @@ const AdminDashboard = () => {
       default:
         return "today";
     }
-  }, [range, customDate]);
+  }, [range, customDate, today]);
 
   const filteredTransactions = useMemo(
-    () => (Array.isArray(transactions) ? transactions : []).filter((t) => inRange(t.created_at || t.timestamp || t.date)),
-    [transactions, range, customDate]
+    () =>
+      (Array.isArray(transactions) ? transactions : []).filter((t) =>
+        inRange(t.created_at || t.timestamp || t.date)
+      ),
+    [transactions, range, customDate, today]
   );
 
   const filteredLoans = useMemo(
-    () => (Array.isArray(loans) ? loans : []).filter((l) => inRange(l.created_at || l.applied_at || l.date)),
-    [loans, range, customDate]
+    () =>
+      (Array.isArray(loans) ? loans : []).filter((l) =>
+        inRange(l.created_at || l.applied_at || l.date)
+      ),
+    [loans, range, customDate, today]
   );
 
   const filteredPendingPayouts = useMemo(
-    () => (Array.isArray(pendingPayouts) ? pendingPayouts : []).filter((p) => inRange(p.settlement_date || p.created_at || p.date)),
-    [pendingPayouts, range, customDate]
+    () =>
+      (Array.isArray(pendingPayouts) ? pendingPayouts : []).filter((p) =>
+        inRange(p.settlement_date || p.created_at || p.date)
+      ),
+    [pendingPayouts, range, customDate, today]
   );
 
   const filteredClaims = useMemo(
-    () => (Array.isArray(claims) ? claims : []).filter((c) => inRange(c.created_at)),
-    [claims, range, customDate]
+    () =>
+      (Array.isArray(claims) ? claims : []).filter((c) =>
+        inRange(c.created_at)
+      ),
+    [claims, range, customDate, today]
   );
 
   const filteredOrders = useMemo(
-    () => orders.filter((o) => {
-      const parsed = parseISO(o.created_at);
-      const dateObj = isNaN(parsed) ? new Date(o.created_at) : parsed;
-      return inRange(dateObj);
-    }),
+    () =>
+      (Array.isArray(orders) ? orders : []).filter((o) => {
+        const parsed = parseISO(o.created_at);
+        const dateObj = isNaN(parsed) ? new Date(o.created_at) : parsed;
+        return inRange(dateObj);
+      }),
     [orders, range, today, customDate]
   );
 
   const totalRevenueThisPeriod = useMemo(
-    () => filteredTransactions.reduce((sum, t) => sum + Number(t.amount || 0), 0),
+    () =>
+      filteredTransactions.reduce((sum, t) => sum + Number(t.amount || 0), 0),
     [filteredTransactions]
   );
 
   const totalSalesThisPeriod = useMemo(
-    () => filteredOrders.reduce((sum, o) => sum + Number(o.total_price || 0), 0),
+    () =>
+      filteredOrders.reduce((sum, o) => sum + Number(o.total_price || 0), 0),
     [filteredOrders]
   );
 
   const loanApplicationsCount = filteredLoans.length;
   const pendingPayoutsCount = filteredPendingPayouts.length;
   const pendingReturnsCount = filteredClaims.filter(
-    c => c.status?.toLowerCase() === "requested" || c.status?.toLowerCase() === "pending"
+    (c) =>
+      c.status?.toLowerCase() === "requested" ||
+      c.status?.toLowerCase() === "pending"
   ).length;
 
   const newVendors = useMemo(() => {
     if (loadingUsers || !users.length) return 0;
-    return users.filter((u) => u.role === "Vendor" && inRange(u.date_joined)).length;
+    return users.filter(
+      (u) => u.role === "Vendor" && inRange(u.date_joined)
+    ).length;
   }, [users, loadingUsers, range, customDate, today]);
 
   const newCustomers = useMemo(() => {
     if (loadingUsers || !users.length) return 0;
-    return users.filter((u) => u.role === "Customer" && inRange(u.date_joined)).length;
+    return users.filter(
+      (u) => u.role === "Customer" && inRange(u.date_joined)
+    ).length;
   }, [users, loadingUsers, range, customDate, today]);
 
   const dashboardCards = [
@@ -375,16 +424,18 @@ const AdminDashboard = () => {
 
   if (loading || loadingOrders) {
     return (
-      <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="flex h-screen bg-gray-50">
         <Sidebar />
         <div className="flex-1 flex flex-col overflow-hidden">
           <Header />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600 text-lg">Loading dashboard data...</p>
+          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+                <p className="mt-4 text-gray-600">Loading dashboard data...</p>
+              </div>
             </div>
-          </div>
+          </main>
         </div>
       </div>
     );
@@ -392,191 +443,220 @@ const AdminDashboard = () => {
 
   if (error) {
     return (
-      <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="flex h-screen bg-gray-50">
         <Sidebar />
         <div className="flex-1 flex flex-col overflow-hidden">
           <Header />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-red-600 text-2xl font-bold mb-2">Error loading dashboard</div>
-              <p className="text-gray-600 mb-4">{error}</p>
-              <button
-                onClick={() => window.location.reload()}
-                className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-              >
-                Retry
-              </button>
+          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <div className="text-red-500 text-xl font-semibold mb-2">
+                  Error loading dashboard
+                </div>
+                <p className="text-gray-600 mb-4">{error}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Retry
+                </button>
+              </div>
             </div>
-          </div>
+          </main>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="flex h-screen bg-gray-50">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 rounded-2xl p-8 text-white shadow-2xl">
-            <div className="flex justify-between items-center">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
+          <div className="container mx-auto px-6 py-8">
+            {/* Header Section */}
+            <div className="flex justify-between items-start mb-8">
               <div>
-                <h1 className="text-4xl font-bold mb-2">Welcome back, Admin! 👋</h1>
-                <p className="text-blue-100 text-lg">
-                  Here's what's happening with your platform for {formattedDate}.
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                  Welcome back, Admin! 👋
+                </h1>
+                <p className="text-gray-600">
+                  Here's what's happening with your platform for {formattedDate}
+                  .
                 </p>
               </div>
-              <div className="relative">
-                <select
-                  value={range}
-                  onChange={(e) => setRange(e.target.value)}
-                  className="appearance-none bg-white border-2 border-blue-500 rounded-lg px-6 py-3 pr-10 text-gray-700 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-lg hover:shadow-xl transition-all"
-                >
-                  <option value="today">Today</option>
-                  <option value="thisWeek">This Week</option>
-                  <option value="thisMonth">This Month</option>
-                  <option value="thisYear">This Year</option>
-                  <option value="custom">Custom Date</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-600 pointer-events-none" />
-              </div>
-            </div>
 
-            {/* Custom Date Picker */}
-            {range === "custom" && (
-              <div className="mt-4">
-                <input
-                  type="date"
-                  value={customDate}
-                  onChange={(e) => setCustomDate(e.target.value)}
-                  className="border-2 border-blue-500 rounded-lg px-4 py-2 text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Dashboard Cards Grid - Improved Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {dashboardCards.map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={idx}
-                  className="relative bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group"
-                >
-                  {/* Glow effect */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
-
-                  {/* Card content */}
-                  <div className="relative p-6">
-                    {/* Top section with icon and change indicator */}
-                    <div className="flex justify-between items-start mb-4">
-                      <div className={`p-3 rounded-xl bg-gradient-to-br ${card.iconBg}`}>
-                        <Icon className={`w-6 h-6 ${card.iconColor}`} />
-                      </div>
-                      {card.change && (
-                        <div className="flex items-center gap-1 px-2 py-1 bg-green-50 rounded-lg">
-                          <TrendingUp className="w-4 h-4 text-green-600" />
-                          <span className="text-xs font-semibold text-green-600">{card.change}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="text-sm font-medium text-gray-500 mb-2">{card.title}</h3>
-
-                    {/* Value */}
-                    <p className="text-3xl font-bold text-gray-900 mb-1">{card.value}</p>
-
-                    {/* Subtitle */}
-                    {card.subtitle && (
-                      <p className="text-xs text-gray-400">{card.subtitle}</p>
-                    )}
-                    {card.title.includes("Earnings") && (
-                      <p className="text-xs text-gray-400">for {formattedDate}</p>
-                    )}
-
-                    {/* Bottom gradient accent */}
-                    <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${card.gradient}`}></div>
-                  </div>
+              <div className="flex gap-4 items-center">
+                <div className="relative">
+                  <select
+                    value={range}
+                    onChange={(e) => setRange(e.target.value)}
+                    className="appearance-none bg-white border-2 border-blue-500 rounded-lg px-6 py-3 pr-10 text-gray-700 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-lg hover:shadow-xl transition-all"
+                  >
+                    <option value="today">Today</option>
+                    <option value="thisWeek">This Week</option>
+                    <option value="thisMonth">This Month</option>
+                    <option value="thisYear">This Year</option>
+                    <option value="custom">Custom Date</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-blue-500 pointer-events-none" />
                 </div>
-              );
-            })}
-          </div>
 
-          {/* Charts Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Sales Volume Chart */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-gray-900">Monthly Sales Volume</h3>
-                <p className="text-sm text-gray-500">Track your sales performance</p>
+                {/* Custom Date Picker */}
+                {range === "custom" && (
+                  <div>
+                    <input
+                      type="date"
+                      value={customDate}
+                      onChange={(e) => setCustomDate(e.target.value)}
+                      className="border-2 border-blue-500 rounded-lg px-4 py-2 text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg"
+                    />
+                  </div>
+                )}
               </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={salesData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={(tick) => tick.split("-")[1]}
-                    stroke="#9ca3af"
-                  />
-                  <YAxis tickFormatter={(v) => `UGX ${Number(v).toLocaleString()}`} />
-                  <Tooltip />
-                  <Bar dataKey="salesVolume" fill="#3b82f6" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
             </div>
 
-            {/* Revenue Chart */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-gray-900">Monthly Revenue</h3>
-                <p className="text-sm text-gray-500">Revenue performance overview</p>
+            {/* Dashboard Cards Grid - Improved Layout */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {dashboardCards.map((card, idx) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={idx}
+                    className="relative bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group"
+                  >
+                    {/* Glow effect */}
+                    <div
+                      className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}
+                    ></div>
+
+                    {/* Card content */}
+                    <div className="relative p-6">
+                      {/* Top section with icon and change indicator */}
+                      <div className="flex justify-between items-start mb-4">
+                        <div
+                          className={`p-3 rounded-xl bg-gradient-to-br ${card.iconBg}`}
+                        >
+                          <Icon className={`w-6 h-6 ${card.iconColor}`} />
+                        </div>
+                        {card.change && (
+                          <span className="text-green-500 text-sm font-semibold bg-green-50 px-2 py-1 rounded-lg">
+                            {card.change}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Title */}
+                      <h3 className="text-gray-600 text-sm font-medium mb-2">
+                        {card.title}
+                      </h3>
+
+                      {/* Value */}
+                      <p className="text-2xl font-bold text-gray-800 mb-1">
+                        {card.value}
+                      </p>
+
+                      {/* Subtitle */}
+                      {card.subtitle && (
+                        <p className="text-xs text-gray-500">{card.subtitle}</p>
+                      )}
+                      {card.title.includes("Earnings") && (
+                        <p className="text-xs text-gray-500">
+                          for {formattedDate}
+                        </p>
+                      )}
+
+                      {/* Bottom gradient accent */}
+                      <div
+                        className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${card.gradient}`}
+                      ></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Charts Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              {/* Sales Volume Chart */}
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <div className="mb-6">
+                  <h3 className="text-xl font-bold text-gray-800">
+                    Monthly Sales Volume
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Track your sales performance
+                  </p>
+                </div>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={salesData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(tick) => tick.split("-")[1]}
+                      stroke="#9ca3af"
+                    />
+                    <YAxis
+                      tickFormatter={(v) => `UGX ${Number(v).toLocaleString()}`}
+                    />
+                    <Tooltip />
+                    <Bar dataKey="salesVolume" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={revenueData}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={(tick) => tick.split("-")[1]}
-                    stroke="#9ca3af"
-                  />
-                  <YAxis tickFormatter={(v) => `UGX ${Number(v).toLocaleString()}`} />
-                  <Tooltip />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#8b5cf6"
-                    fillOpacity={1}
-                    fill="url(#colorRevenue)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+
+              {/* Revenue Chart */}
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <div className="mb-6">
+                  <h3 className="text-xl font-bold text-gray-800">
+                    Monthly Revenue
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Revenue performance overview
+                  </p>
+                </div>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={revenueData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(tick) => tick.split("-")[1]}
+                      stroke="#9ca3af"
+                    />
+                    <YAxis
+                      tickFormatter={(v) => `UGX ${Number(v).toLocaleString()}`}
+                    />
+                    <Tooltip />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="#3b82f6"
+                      fill="#93c5fd"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Recent Activity */}
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-gray-800 mb-4">
+                Recent Activity
+              </h3>
+              <RecentTransactions transactions={filteredTransactions} />
             </div>
           </div>
-
-          {/* Recent Activity */}
-          <div className="bg-white rounded-2xl shadow-lg p-6">
-            <RecentTransactions transactions={filteredTransactions} />
-          </div>
-
-          {/* Floating Chat Button */}
-          <Link
-            to="/messages"
-            className="fixed bottom-8 right-8 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-110 z-50"
-          >
-            <MessageCircle className="w-6 h-6" />
-          </Link>
         </main>
       </div>
+
+      {/* Floating Chat Button */}
+      <Link
+        to="/chat"
+        className="fixed bottom-8 right-8 bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-110"
+      >
+        <MessageCircle className="w-6 h-6" />
+      </Link>
     </div>
   );
 };
